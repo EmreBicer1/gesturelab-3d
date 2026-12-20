@@ -4,6 +4,7 @@ import mediapipe as mp
 import time
 from pathlib import Path
 from gestures import detect_grip
+from control_link import ControlLink
 
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
@@ -66,6 +67,7 @@ def main():
 
     last_timestamp = -1
     grip_states = {}
+    link = ControlLink()
 
     try:
         with mp.tasks.vision.HandLandmarker.create_from_options(options) as detector:
@@ -99,11 +101,15 @@ def main():
                 # Algılanan elleri çiz
                 
                 active_states = {}
+                control_candidate = None
 
                 for index, hand in enumerate(result.hand_landmarks):
                     points = draw_hand(frame, hand)
 
                     label = result.handedness[index][0].category_name
+                    
+                    # Ayna görüntüsü nedeniyle el etiketlerini düzelttiğim kod
+                    label = {"Left": "Right", "Right": "Left"}.get(label, label)
 
                     is_closed, ratio = detect_grip(
                         points,
@@ -114,6 +120,8 @@ def main():
                         continue
                     
                     active_states[label] = is_closed
+                    if control_candidate is None or label == "Right":
+                        control_candidate = (points, is_closed)
 
                     if is_closed:
                         command = "KAVRA"
@@ -134,6 +142,19 @@ def main():
                     )
 
                 grip_states = active_states
+                if control_candidate is not None:
+                    control_points, control_grip = control_candidate
+
+                    height, width = frame.shape[:2]
+
+                    link.publish(
+                        control_points,
+                        control_grip,
+                        width,
+                        height
+                    )
+                else:
+                    link.publish(None)
 
                 if not result.hand_landmarks:
                     cv2.putText(
@@ -167,12 +188,15 @@ def main():
                 cv2.imshow("GestureLab 3D", frame)
 
                 key = cv2.waitKey(1) & 0xFF
+                if key == ord("r"):
+                    link.reset_depth()
                 if key == ord("q") or key == 27:
                     break
 
     finally:
         cap.release()
         cv2.destroyAllWindows()
+        link.close()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,499 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GestureLab 3D</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #0b1120;
+            color: #e2e8f0;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            height: 65px;
+            background: #111827;
+            border-bottom: 1px solid #263449;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 23px;
+            color: #38bdf8;
+        }
+
+        .layout {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        aside {
+            width: 245px;
+            padding: 18px;
+            background: #111827;
+            border-right: 1px solid #263449;
+            overflow-y: auto;
+        }
+
+        .panel {
+            background: #1e293b;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        .value {
+            color: #38bdf8;
+            font-size: 23px;
+            font-weight: bold;
+        }
+
+        #scene {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #status {
+            color: #f59e0b;
+            font-size: 13px;
+        }
+
+        .help {
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.8;
+        }
+    </style>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+
+<body>
+
+<header>
+    <h1>GestureLab 3D</h1>
+    <span id="status">Bağlantı bekleniyor</span>
+</header>
+
+<div class="layout">
+
+    <aside>
+        <div class="panel">
+            <div class="label">VERİ KAYNAĞI</div>
+            <div class="value" id="source">--</div>
+        </div>
+
+        <div class="panel">
+            <div class="label">X KOORDİNATI</div>
+            <div class="value" id="x">0.000</div>
+        </div>
+
+        <div class="panel">
+            <div class="label">Y KOORDİNATI</div>
+            <div class="value" id="y">0.000</div>
+        </div>
+
+        <div class="panel">
+            <div class="label">Z KOORDİNATI</div>
+            <div class="value" id="z">0.000</div>
+        </div>
+
+        <div class="panel">
+            <div class="label">KISKAÇ DURUMU</div>
+            <div class="value" id="grip">--</div>
+        </div>
+
+        <div class="help">
+            Sol fare: Kamerayı döndür<br>
+            Sağ fare: Kamerayı kaydır<br>
+            Tekerlek: Yakınlaş / uzaklaş
+        </div>
+    </aside>
+
+    <main id="scene"></main>
+
+</div>
+
+<script type="module">
+
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // SAHNE VE KAMERA
+
+    const container = document.getElementById("scene");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+    scene.fog = new THREE.Fog(0x0b1120, 12, 32);
+
+    const camera = new THREE.PerspectiveCamera(
+        50,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        100
+    );
+
+    camera.position.set(5, 3.8, 6);
+
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true
+    });
+
+    renderer.setSize(
+        container.clientWidth,
+        container.clientHeight
+    );
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.3, 0.6);
+    controls.enableDamping = true;
+    controls.minDistance = 3;
+    controls.maxDistance = 15;
+
+    // IŞIKLANDIRMA
+
+    const ambient = new THREE.HemisphereLight(
+        0xdbeafe, 0x263449, 2
+    );
+
+    scene.add(ambient);
+
+    const light = new THREE.DirectionalLight(0xffffff, 3);
+    light.position.set(4, 7, 5);
+    light.castShadow = true;
+    light.shadow.mapSize.set(2048, 2048);
+    scene.add(light);
+
+    const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    fillLight.position.set(-4, 3, -4);
+    scene.add(fillLight);
+
+    // MATERYALLER
+
+    const orange = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        metalness: 0.45,
+        roughness: 0.35
+    });
+
+    const steel = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.75,
+        roughness: 0.3
+    });
+
+    const dark = new THREE.MeshStandardMaterial({
+        color: 0x263449,
+        metalness: 0.4,
+        roughness: 0.45
+    });
+
+    const blue = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.7
+    });
+
+    function mesh(geometry, material, parent, x=0, y=0, z=0) {
+        const object = new THREE.Mesh(geometry, material);
+        object.position.set(x, y, z);
+        object.castShadow = true;
+        object.receiveShadow = true;
+        parent.add(object);
+        return object;
+    }
+
+    // ZEMİN
+
+    const floor = mesh(
+        new THREE.PlaneGeometry(200, 200),
+        dark,
+        scene
+    );
+
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.02;
+
+    const grid = new THREE.GridHelper(
+        40, 40, 0x1674a0, 0x263449
+    );
+
+    scene.add(grid);
+
+    // ROBOT TABANI
+
+    mesh(
+        new THREE.CylinderGeometry(0.67, 0.8, 0.25, 48),
+        dark, scene, 0, 0.125, 0
+    );
+
+    const base = new THREE.Group();
+    scene.add(base);
+
+    mesh(
+        new THREE.CylinderGeometry(0.46, 0.52, 0.3, 40),
+        steel, base, 0, 0.4, 0
+    );
+
+    mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 0.12, 40),
+        blue, base, 0, 0.29, 0
+    );
+
+    // ROBOT KOLU - OMUZ
+
+    const L1 = 1.65;
+    const L2 = 1.45;
+
+    const shoulder = new THREE.Group();
+    shoulder.position.y = 0.65;
+    base.add(shoulder);
+
+    function joint(parent, radius, length) {
+        const part = mesh(
+            new THREE.CylinderGeometry(radius, radius, length, 32),
+            steel,
+            parent
+        );
+
+        part.rotation.z = Math.PI / 2;
+        return part;
+    }
+
+    joint(shoulder, 0.27, 0.65);
+
+    mesh(
+        new THREE.BoxGeometry(0.35, L1, 0.38),
+        orange, shoulder, 0, L1 / 2, 0
+    );
+
+    mesh(
+        new THREE.BoxGeometry(0.19, L1 * 0.72, 0.06),
+        dark, shoulder, 0, L1 / 2, 0.21
+    );
+
+    // DİRSEK EKLEMİ
+
+    const elbow = new THREE.Group();
+    elbow.position.y = L1;
+    shoulder.add(elbow);
+
+    joint(elbow, 0.22, 0.48);
+
+    mesh(
+        new THREE.BoxGeometry(0.27, L2, 0.30),
+        orange, elbow, 0, L2 / 2, 0
+    );
+
+    // BİLEK
+
+    const wrist = new THREE.Group();
+    wrist.position.y = L2;
+    elbow.add(wrist);
+
+    joint(wrist, 0.15, 0.34);
+
+    mesh(
+        new THREE.BoxGeometry(0.52, 0.18, 0.32),
+        dark, wrist, 0, 0.15, 0
+    );
+
+    // HAREKETLİ KISKAÇ
+
+    const leftFinger = new THREE.Group();
+    const rightFinger = new THREE.Group();
+
+    wrist.add(leftFinger, rightFinger);
+
+    for (const finger of [leftFinger, rightFinger]) {
+        mesh(
+            new THREE.BoxGeometry(0.10, 0.34, 0.15),
+            steel, finger, 0, 0.38, 0
+        );
+
+        mesh(
+            new THREE.BoxGeometry(0.12, 0.10, 0.18),
+            dark, finger, 0, 0.57, 0
+        );
+    }
+
+    // HEDEF NOKTASI
+
+    const marker = mesh(
+        new THREE.SphereGeometry(0.07, 20, 20),
+        blue, scene
+    );
+
+    const target = new THREE.Vector3(0, 1.6, 1.45);
+    const currentTarget = target.clone();
+
+    let gripClosed = false;
+    let spread = 0.27;
+
+    // TERS KİNEMATİK
+
+    function moveRobot(position) {
+
+        const horizontal = Math.hypot(position.x, position.z);
+        const height = position.y - 0.65;
+
+        base.rotation.y = Math.atan2(position.x, position.z);
+
+        // Kosinüs teoremi
+        const cosine = THREE.MathUtils.clamp(
+            (
+                horizontal * horizontal +
+                height * height -
+                L1 * L1 -
+                L2 * L2
+            ) / (2 * L1 * L2),
+            -1, 1
+        );
+
+        const q2 = -Math.acos(cosine);
+
+        const q1 =
+            Math.atan2(height, horizontal) -
+            Math.atan2(
+                L2 * Math.sin(q2),
+                L1 + L2 * Math.cos(q2)
+            );
+
+        shoulder.rotation.x = Math.PI / 2 - q1;
+        elbow.rotation.x = -q2;
+
+        // Kıskacın aşağı bakmasını sağla
+        wrist.rotation.x =
+            Math.PI - shoulder.rotation.x - elbow.rotation.x;
+    }
+
+    // WEBSOCKET BAĞLANTISI
+
+    const status = document.getElementById("status");
+
+    const socket = new WebSocket(
+        `ws://${window.location.host}/ws`
+    );
+
+    socket.onopen = () => {
+        status.textContent = "● Bağlantı aktif";
+        status.style.color = "#22c55e";
+    };
+
+    socket.onmessage = (event) => {
+
+        const data = JSON.parse(event.data);
+
+        document.getElementById("source").textContent = data.source;
+        if (!data.active) {
+            target.copy(currentTarget);
+
+            const grip = document.getElementById("grip");
+            grip.textContent = "DUR";
+            grip.style.color = "#ef4444";
+
+            return;
+        }
+        document.getElementById("x").textContent = data.x.toFixed(3);
+        document.getElementById("y").textContent = data.y.toFixed(3);
+        document.getElementById("z").textContent = data.z.toFixed(3);
+
+        gripClosed = data.grip;
+
+        const grip = document.getElementById("grip");
+
+        grip.textContent = gripClosed ? "KAVRA" : "BIRAK";
+        grip.style.color = gripClosed ? "#22c55e" : "#38bdf8";
+
+        // Normalleştirilmiş verileri 3D sahneye aktar
+        target.set(
+            data.x * 1.25,
+            1.6 + data.y * 0.7,
+            1.45 + data.z * 0.45
+        );
+    };
+
+    socket.onclose = () => {
+        status.textContent = "● Bağlantı kesildi";
+        status.style.color = "#ef4444";
+    };
+
+    // ANİMASYON DÖNGÜSÜ
+
+    function animate() {
+
+        currentTarget.lerp(target, 0.12);
+
+        moveRobot(currentTarget);
+
+        const desiredSpread = gripClosed ? 0.08 : 0.27;
+
+        spread = THREE.MathUtils.lerp(
+            spread, desiredSpread, 0.15
+        );
+
+        leftFinger.position.x = -spread;
+        rightFinger.position.x = spread;
+
+        marker.position.copy(currentTarget);
+
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    renderer.setAnimationLoop(animate);
+
+    // PENCERE BOYUTU
+
+    window.addEventListener("resize", () => {
+        camera.aspect =
+            container.clientWidth / container.clientHeight;
+
+        camera.updateProjectionMatrix();
+
+        renderer.setSize(
+            container.clientWidth,
+            container.clientHeight
+        );
+    });
+
+</script>
+</body>
+</html>
