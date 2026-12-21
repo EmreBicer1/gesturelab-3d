@@ -1,499 +1,93 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GestureLab 3D</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            background: #0b1120;
-            color: #e2e8f0;
-            font-family: Arial, sans-serif;
-        }
-
-        header {
-            height: 65px;
-            background: #111827;
-            border-bottom: 1px solid #263449;
-            padding: 0 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        h1 {
-            margin: 0;
-            font-size: 23px;
-            color: #38bdf8;
-        }
-
-        .layout {
-            display: flex;
-            height: calc(100vh - 65px);
-        }
-
-        aside {
-            width: 245px;
-            padding: 18px;
-            background: #111827;
-            border-right: 1px solid #263449;
-            overflow-y: auto;
-        }
-
-        .panel {
-            background: #1e293b;
-            padding: 16px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-        }
-
-        .label {
-            font-size: 12px;
-            color: #94a3b8;
-            margin-bottom: 10px;
-        }
-
-        .value {
-            color: #38bdf8;
-            font-size: 23px;
-            font-weight: bold;
-        }
-
-        #scene {
-            flex: 1;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        canvas {
-            display: block;
-        }
-
-        #status {
-            color: #f59e0b;
-            font-size: 13px;
-        }
-
-        .help {
-            font-size: 12px;
-            color: #94a3b8;
-            line-height: 1.8;
-        }
-    </style>
-
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-        }
-    }
-    </script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GestureLab 3D | Simülasyon Merkezi</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script type="importmap">{"imports":{"three":"/static/vendor/three/module/three.module.js","three/addons/":"/static/vendor/three/examples/jsm/"}}</script>
 </head>
-
 <body>
-
-<header>
-    <h1>GestureLab 3D</h1>
-    <span id="status">Bağlantı bekleniyor</span>
+<header class="topbar">
+<button id="nav-home-brand" class="brand" aria-label="Ana menü"><span class="brand-mark"><i></i><i></i><i></i></span><div><strong>GestureLab<span>3D</span></strong><small>SİMÜLASYON MERKEZİ</small></div></button>
+<nav aria-label="Simülasyonlar"><button id="nav-home" class="nav active">Ana menü</button><button id="nav-lab" class="nav">Robotik laboratuvar</button><button id="nav-security" class="nav">İmha görevi</button></nav>
+<div id="connection" class="connection"><span class="dot"></span><span id="status">Bağlanıyor</span></div>
 </header>
-
-<div class="layout">
-
-    <aside>
-        <div class="panel">
-            <div class="label">VERİ KAYNAĞI</div>
-            <div class="value" id="source">--</div>
-        </div>
-
-        <div class="panel">
-            <div class="label">X KOORDİNATI</div>
-            <div class="value" id="x">0.000</div>
-        </div>
-
-        <div class="panel">
-            <div class="label">Y KOORDİNATI</div>
-            <div class="value" id="y">0.000</div>
-        </div>
-
-        <div class="panel">
-            <div class="label">Z KOORDİNATI</div>
-            <div class="value" id="z">0.000</div>
-        </div>
-
-        <div class="panel">
-            <div class="label">KISKAÇ DURUMU</div>
-            <div class="value" id="grip">--</div>
-        </div>
-
-        <div class="help">
-            Sol fare: Kamerayı döndür<br>
-            Sağ fare: Kamerayı kaydır<br>
-            Tekerlek: Yakınlaş / uzaklaş
-        </div>
-    </aside>
-
-    <main id="scene"></main>
-
+<main class="layout">
+<aside class="sidebar">
+<section class="panel camera-panel">
+<div class="panel-heading"><h2>Canlı kamera</h2><span id="camera-fps" class="muted mono">— FPS</span></div>
+<div class="preview" id="preview"><img id="camera-image" alt="El takibi için işlenmiş kamera görüntüsü" hidden><div id="camera-placeholder"><span class="camera-symbol">◎</span><strong>Kamera kapalı</strong><small>Kamerayı başlatarak el takibini etkinleştir.</small></div><span id="camera-live" class="live-tag" hidden>● CANLI</span></div>
+<label class="camera-select" for="camera-index">Kamera <select id="camera-index"><option value="0">Kamera 1 (varsayılan)</option><option value="1">Kamera 2</option><option value="2">Kamera 3</option><option value="3">Kamera 4</option></select></label><div class="camera-actions"><button id="start-camera" class="primary">Kamerayı başlat</button><button id="stop-camera" disabled title="Kamerayı durdur">Durdur</button></div>
+<p id="camera-error" class="error" hidden></p>
+<div class="tracking-line"><span>El takibi</span><strong id="tracking" class="muted">Bekleniyor</strong></div>
+<div class="tracking-line"><span>Kontrol eden el</span><strong id="hand">—</strong></div>
+<button id="calibrate" class="wide" disabled>Derinliği kalibre et</button>
+<small id="calibration-note" class="muted">Elini rahat konumda tutup kalibre et.</small>
+</section>
+<section class="panel telemetry">
+<div class="panel-heading"><h2>Kontrol verileri</h2><span id="hands" class="muted">0 el</span></div>
+<div class="axis"><div><span>X · Yatay</span><b id="x">0.000</b></div><div class="meter"><i id="bar-x"></i></div></div>
+<div class="axis"><div><span>Y · Dikey</span><b id="y">0.000</b></div><div class="meter"><i id="bar-y"></i></div></div>
+<div class="axis"><div><span>Z · Derinlik</span><b id="z">0.000</b></div><div class="meter"><i id="bar-z"></i></div></div>
+<div class="grip-row"><span>Kıskaç / pinch</span><strong id="grip" class="state-badge">DUR</strong></div>
+<div class="tracking-line"><span>Pinch oranı</span><strong id="ratio">—</strong></div>
+<div class="tracking-line"><span>Algılanan noktalar</span><strong id="landmarks">0</strong></div>
+<small class="muted">Z değeri el boyutundan tahmin edilir; gerçek mesafe değildir.</small>
+</section>
+<section class="panel control-settings">
+<div class="panel-heading"><h2>Hareket ve ses</h2></div>
+<label for="sensitivity"><span>Hassasiyet</span><b id="sensitivity-value">1.00×</b></label><input id="sensitivity" type="range" min="0.75" max="1.4" step="0.05" value="1">
+<label for="smoothing"><span>Titreşim filtresi</span><b id="smoothing-value">Kapalı</b></label><input id="smoothing" type="range" min="0" max="0.85" step="0.05" value="0">
+<label for="sound-enabled" class="check-line"><span>Görev sesleri</span><input id="sound-enabled" type="checkbox" checked></label>
+<label for="volume"><span>Ses seviyesi</span><b id="volume-value">38%</b></label><input id="volume" type="range" min="0" max="100" value="38">
+<button id="settings-reset" class="wide">Ayarları varsayılana döndür</button>
+</section>
+<div class="sidebar-footer">OPENCV · MEDIAPIPE · THREE.JS</div>
+</aside>
+<section class="home-workspace" id="home-workspace">
+<p id="home-error" class="error" hidden>3B motor yüklenemedi. WebGL desteğini kontrol edin.</p><div class="home-heading"><div><h1>Simülasyon merkezi</h1><p>El hareketlerini kullanarak sanal görevleri tamamla.</p></div><span class="version-label">v0.4.1</span></div>
+<div class="scenario-grid">
+<button data-mode="lab" class="scenario-card">
+<div class="scenario-image robot-preview"><img id="lab-preview" alt="Robotik laboratuvarın gerçek sahne önizlemesi" hidden><span class="scenario-tag">ROBOTİK KOL</span></div>
+<div class="scenario-content"><h2>Robotik laboratuvar</h2><p>Robot koluyla nesneleri kavra, taşı ve doğru hedeflere yerleştir.</p><div><span>Tek nesne / Üçlü görev</span><strong>Başlat →</strong></div></div>
+</button>
+<button data-mode="security" class="scenario-card">
+<div class="scenario-image signal-preview"><img id="security-preview" alt="Kurgusal imha görevinin gerçek sahne önizlemesi" hidden><span class="scenario-tag warm">SÜRELİ İMHA GÖREVİ</span></div>
+<div class="scenario-content"><h2>İmha görevi</h2><p>Sanal araçlarla kurgusal renk bulmacasını süre dolmadan çöz.</p><div><span>60 saniye · 3 sanal araç</span><strong>Başlat →</strong></div></div>
+</button>
 </div>
-
-<script type="module">
-
-    import * as THREE from "three";
-    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-
-    // SAHNE VE KAMERA
-
-    const container = document.getElementById("scene");
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1120);
-    scene.fog = new THREE.Fog(0x0b1120, 12, 32);
-
-    const camera = new THREE.PerspectiveCamera(
-        50,
-        container.clientWidth / container.clientHeight,
-        0.1,
-        100
-    );
-
-    camera.position.set(5, 3.8, 6);
-
-    const renderer = new THREE.WebGLRenderer({
-        antialias: true
-    });
-
-    renderer.setSize(
-        container.clientWidth,
-        container.clientHeight
-    );
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.3, 0.6);
-    controls.enableDamping = true;
-    controls.minDistance = 3;
-    controls.maxDistance = 15;
-
-    // IŞIKLANDIRMA
-
-    const ambient = new THREE.HemisphereLight(
-        0xdbeafe, 0x263449, 2
-    );
-
-    scene.add(ambient);
-
-    const light = new THREE.DirectionalLight(0xffffff, 3);
-    light.position.set(4, 7, 5);
-    light.castShadow = true;
-    light.shadow.mapSize.set(2048, 2048);
-    scene.add(light);
-
-    const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
-    fillLight.position.set(-4, 3, -4);
-    scene.add(fillLight);
-
-    // MATERYALLER
-
-    const orange = new THREE.MeshStandardMaterial({
-        color: 0xf59e0b,
-        metalness: 0.45,
-        roughness: 0.35
-    });
-
-    const steel = new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        metalness: 0.75,
-        roughness: 0.3
-    });
-
-    const dark = new THREE.MeshStandardMaterial({
-        color: 0x263449,
-        metalness: 0.4,
-        roughness: 0.45
-    });
-
-    const blue = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0369a1,
-        emissiveIntensity: 0.7
-    });
-
-    function mesh(geometry, material, parent, x=0, y=0, z=0) {
-        const object = new THREE.Mesh(geometry, material);
-        object.position.set(x, y, z);
-        object.castShadow = true;
-        object.receiveShadow = true;
-        parent.add(object);
-        return object;
-    }
-
-    // ZEMİN
-
-    const floor = mesh(
-        new THREE.PlaneGeometry(200, 200),
-        dark,
-        scene
-    );
-
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.02;
-
-    const grid = new THREE.GridHelper(
-        40, 40, 0x1674a0, 0x263449
-    );
-
-    scene.add(grid);
-
-    // ROBOT TABANI
-
-    mesh(
-        new THREE.CylinderGeometry(0.67, 0.8, 0.25, 48),
-        dark, scene, 0, 0.125, 0
-    );
-
-    const base = new THREE.Group();
-    scene.add(base);
-
-    mesh(
-        new THREE.CylinderGeometry(0.46, 0.52, 0.3, 40),
-        steel, base, 0, 0.4, 0
-    );
-
-    mesh(
-        new THREE.CylinderGeometry(0.35, 0.35, 0.12, 40),
-        blue, base, 0, 0.29, 0
-    );
-
-    // ROBOT KOLU - OMUZ
-
-    const L1 = 1.65;
-    const L2 = 1.45;
-
-    const shoulder = new THREE.Group();
-    shoulder.position.y = 0.65;
-    base.add(shoulder);
-
-    function joint(parent, radius, length) {
-        const part = mesh(
-            new THREE.CylinderGeometry(radius, radius, length, 32),
-            steel,
-            parent
-        );
-
-        part.rotation.z = Math.PI / 2;
-        return part;
-    }
-
-    joint(shoulder, 0.27, 0.65);
-
-    mesh(
-        new THREE.BoxGeometry(0.35, L1, 0.38),
-        orange, shoulder, 0, L1 / 2, 0
-    );
-
-    mesh(
-        new THREE.BoxGeometry(0.19, L1 * 0.72, 0.06),
-        dark, shoulder, 0, L1 / 2, 0.21
-    );
-
-    // DİRSEK EKLEMİ
-
-    const elbow = new THREE.Group();
-    elbow.position.y = L1;
-    shoulder.add(elbow);
-
-    joint(elbow, 0.22, 0.48);
-
-    mesh(
-        new THREE.BoxGeometry(0.27, L2, 0.30),
-        orange, elbow, 0, L2 / 2, 0
-    );
-
-    // BİLEK
-
-    const wrist = new THREE.Group();
-    wrist.position.y = L2;
-    elbow.add(wrist);
-
-    joint(wrist, 0.15, 0.34);
-
-    mesh(
-        new THREE.BoxGeometry(0.52, 0.18, 0.32),
-        dark, wrist, 0, 0.15, 0
-    );
-
-    // HAREKETLİ KISKAÇ
-
-    const leftFinger = new THREE.Group();
-    const rightFinger = new THREE.Group();
-
-    wrist.add(leftFinger, rightFinger);
-
-    for (const finger of [leftFinger, rightFinger]) {
-        mesh(
-            new THREE.BoxGeometry(0.10, 0.34, 0.15),
-            steel, finger, 0, 0.38, 0
-        );
-
-        mesh(
-            new THREE.BoxGeometry(0.12, 0.10, 0.18),
-            dark, finger, 0, 0.57, 0
-        );
-    }
-
-    // HEDEF NOKTASI
-
-    const marker = mesh(
-        new THREE.SphereGeometry(0.07, 20, 20),
-        blue, scene
-    );
-
-    const target = new THREE.Vector3(0, 1.6, 1.45);
-    const currentTarget = target.clone();
-
-    let gripClosed = false;
-    let spread = 0.27;
-
-    // TERS KİNEMATİK
-
-    function moveRobot(position) {
-
-        const horizontal = Math.hypot(position.x, position.z);
-        const height = position.y - 0.65;
-
-        base.rotation.y = Math.atan2(position.x, position.z);
-
-        // Kosinüs teoremi
-        const cosine = THREE.MathUtils.clamp(
-            (
-                horizontal * horizontal +
-                height * height -
-                L1 * L1 -
-                L2 * L2
-            ) / (2 * L1 * L2),
-            -1, 1
-        );
-
-        const q2 = -Math.acos(cosine);
-
-        const q1 =
-            Math.atan2(height, horizontal) -
-            Math.atan2(
-                L2 * Math.sin(q2),
-                L1 + L2 * Math.cos(q2)
-            );
-
-        shoulder.rotation.x = Math.PI / 2 - q1;
-        elbow.rotation.x = -q2;
-
-        // Kıskacın aşağı bakmasını sağla
-        wrist.rotation.x =
-            Math.PI - shoulder.rotation.x - elbow.rotation.x;
-    }
-
-    // WEBSOCKET BAĞLANTISI
-
-    const status = document.getElementById("status");
-
-    const socket = new WebSocket(
-        `ws://${window.location.host}/ws`
-    );
-
-    socket.onopen = () => {
-        status.textContent = "● Bağlantı aktif";
-        status.style.color = "#22c55e";
-    };
-
-    socket.onmessage = (event) => {
-
-        const data = JSON.parse(event.data);
-
-        document.getElementById("source").textContent = data.source;
-        if (!data.active) {
-            target.copy(currentTarget);
-
-            const grip = document.getElementById("grip");
-            grip.textContent = "DUR";
-            grip.style.color = "#ef4444";
-
-            return;
-        }
-        document.getElementById("x").textContent = data.x.toFixed(3);
-        document.getElementById("y").textContent = data.y.toFixed(3);
-        document.getElementById("z").textContent = data.z.toFixed(3);
-
-        gripClosed = data.grip;
-
-        const grip = document.getElementById("grip");
-
-        grip.textContent = gripClosed ? "KAVRA" : "BIRAK";
-        grip.style.color = gripClosed ? "#22c55e" : "#38bdf8";
-
-        // Normalleştirilmiş verileri 3D sahneye aktar
-        target.set(
-            data.x * 1.25,
-            1.6 + data.y * 0.7,
-            1.45 + data.z * 0.45
-        );
-    };
-
-    socket.onclose = () => {
-        status.textContent = "● Bağlantı kesildi";
-        status.style.color = "#ef4444";
-    };
-
-    // ANİMASYON DÖNGÜSÜ
-
-    function animate() {
-
-        currentTarget.lerp(target, 0.12);
-
-        moveRobot(currentTarget);
-
-        const desiredSpread = gripClosed ? 0.08 : 0.27;
-
-        spread = THREE.MathUtils.lerp(
-            spread, desiredSpread, 0.15
-        );
-
-        leftFinger.position.x = -spread;
-        rightFinger.position.x = spread;
-
-        marker.position.copy(currentTarget);
-
-        controls.update();
-        renderer.render(scene, camera);
-    }
-
-    renderer.setAnimationLoop(animate);
-
-    // PENCERE BOYUTU
-
-    window.addEventListener("resize", () => {
-        camera.aspect =
-            container.clientWidth / container.clientHeight;
-
-        camera.updateProjectionMatrix();
-
-        renderer.setSize(
-            container.clientWidth,
-            container.clientHeight
-        );
-    });
-
-</script>
-</body>
-</html>
+<div class="home-instructions"><div><strong>1. Kamerayı aç</strong><span>Sol panelden kamerayı seç ve başlat.</span></div><div><strong>2. Elini kalibre et</strong><span>Doğal el konumunu referans al.</span></div><div><strong>3. Görevi seç</strong><span>El hareketlerinle simülasyonu yönet.</span></div></div>
+<footer>GestureLab 3D · Dijital Görüntü Çözümleme · Emre Biçer</footer>
+</section>
+<section class="workspace" id="game-workspace" hidden>
+<div class="workspace-heading"><div><p class="eyebrow" id="mode-label">ROBOTİK / 01</p><h1 id="mode-title">Robotik laboratuvar</h1><p id="mode-desc">Mavi nesneyi kavra ve yeşil hedef alana taşı.</p></div><div class="view-controls" id="lab-views"><button data-view="front" title="Ön görünüm">Ön</button><button data-view="top" title="Üst görünüm">Üst</button><button data-view="side" title="Yan görünüm">Yan</button></div></div>
+<div id="viewport" class="viewport">
+<div id="scene"></div>
+<div class="view-top"><span class="scene-label" id="scene-label"><span class="dot"></span> TEST HÜCRESİ</span><div class="viewport-actions"><button id="reset-view" title="Görüşü sıfırla (R)" hidden>↺</button><button id="fullscreen" title="Tam ekran">⛶</button></div></div>
+<div id="scene-error" class="scene-error" hidden>3B motor yüklenemedi. WebGL desteğini ve tarayıcının donanım hızlandırmasını kontrol edin.</div>
+<div id="security-overlay" class="security-overlay" hidden><div id="hand-reticle" class="reticle" hidden></div><div class="security-hint" id="security-hint">Görüşü çevirmek için sahneye tıkla veya sürükle.</div><span class="timer" id="timer">01:00</span><div class="timer-track" aria-hidden="true"><i id="timer-progress"></i></div><div id="toolbelt" class="toolbelt"><button data-tool="1" class="selected" title="Büyütmek için pinch basılı tut"><kbd>1</kbd> Büyüteç</button><button data-tool="2" title="Sanal renk seçimi için pinch yap"><kbd>2</kbd> Yan keski</button><button data-tool="3" title="Işığı açmak için pinch basılı tut"><kbd>3</kbd> Fener</button></div></div>
+<div id="security-result" class="result-overlay" hidden><div class="result-box"><span class="result-label">İMHA GÖREVİ</span><h2 id="security-result-title">Görev tamamlandı</h2><p id="security-result-description"></p><strong id="security-result-points">0 puan</strong><div><button id="result-retry" class="primary">Yeniden oyna</button><button id="result-home">Ana menü</button></div></div></div>
+<div id="lab-result" class="result-overlay" hidden><div class="result-box"><span class="result-label">ROBOTİK GÖREV</span><h2>Görev tamamlandı</h2><p id="lab-result-description"></p><strong id="lab-result-points">0 puan</strong><div><button id="lab-result-retry" class="primary">Yeniden oyna</button><button id="lab-result-home">Ana menü</button></div></div></div>
+<div class="view-bottom"><span id="scene-tip">Sol fare: döndür · Tekerlek: yakınlaş</span><span>3D / <span id="render-fps">—</span> FPS</span></div>
+</div>
+<div class="bottom-grid">
+<section id="lab-mission" class="panel mission">
+<div class="panel-heading"><h2>Nesne taşıma</h2><strong id="task-score" class="score">0 / 1</strong></div>
+<label class="camera-select" for="lab-task-type">Görev <select id="lab-task-type"><option value="1">Tek nesne</option><option value="3">Üç nesne</option></select></label><div id="task-message" class="mission-status" role="status">Kamera bekleniyor</div>
+<div class="mission-meta">Kıskaç – nesne mesafesi <b id="task-distance">—</b></div>
+<div class="mission-meta"><span>Süre <b id="task-time">00:00</b></span><span>Puan <b id="task-points">0</b></span></div><button id="reset-task" class="wide">Görevi sıfırla</button>
+</section>
+<section id="security-mission" class="panel mission" hidden>
+<div class="panel-heading"><h2>Süreli imha görevi</h2><strong id="security-score" class="score">0 / 1</strong></div>
+<div id="security-message" class="mission-status" role="status">Görevi başlat.</div>
+<div class="mission-meta">Hedef <b class="target-red">Kırmızı bağlantı</b></div>
+<div class="mission-meta"><span>Fener <b id="flashlight-status">Kapalı</b></span><span>Puan <b id="security-points">0</b></span></div><div class="camera-actions"><button id="start-task" class="primary">Başlat</button><button id="restart-task">Sıfırla</button></div>
+</section>
+<section class="panel controls-panel"><div class="panel-heading"><h2>Nasıl oynanır?</h2></div><div id="lab-help" class="help-list"><div><kbd>↔</kbd><span>Elini hareket ettir<small>Robotun konumu</small></span></div><div><kbd>●</kbd><span>Baş + işaret parmağını birleştir<small>Kavra / bırak</small></span></div></div><div id="security-help" class="help-list" hidden><div><kbd>1 2 3</kbd><span>Klavye ile sanal aracı seç<small>1: büyüteç · 2: yan keski · 3: fener</small></span></div><div><kbd>●</kbd><span>El imlecini bağlantıya götür, pinch yap<small>Büyüteç ve fener için pinch basılı tut. Fare: görüş · R: görüşü sıfırla · Esc: imleci bırak.</small></span></div></div></section>
+</div>
+<footer>GestureLab 3D <span>·</span> Dijital Görüntü Çözümleme <span>·</span> Emre Biçer</footer>
+</section>
+</main>
+<script type="module" src="/static/app.js"></script>
+<script>setTimeout(()=>{if(!window.gestureSceneReady){document.getElementById('home-error').hidden=false;document.getElementById('scene-error').hidden=false;}},12000)</script>
+</body></html>

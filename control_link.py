@@ -6,12 +6,12 @@ import math
 
 class ControlLink:
 
-    def __init__(self):
+    def __init__(self, udp=True):
         self.address = ("127.0.0.1", 8765)
         self.socket = socket.socket(
             socket.AF_INET,
             socket.SOCK_DGRAM
-        )
+        ) if udp else None
 
         self.reference_size = None
 
@@ -76,10 +76,13 @@ class ControlLink:
             }
 
         message = json.dumps(self.last_data).encode("utf-8")
-        self.socket.sendto(message, self.address)
+        if self.socket is not None:
+            self.socket.sendto(message, self.address)
+        return self.last_data.copy()
 
     def close(self):
         try:
             self.publish(None)
         finally:
-            self.socket.close()
+            if self.socket is not None:
+                self.socket.close()
