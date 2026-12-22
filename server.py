@@ -25,7 +25,8 @@ class GestureReceiver(asyncio.DatagramProtocol):
                 return
             latest_data = {**idle, **{k: max(-1., min(1., v)) for k, v in coords.items()},
                            "active": raw.get("active") is True, "grip": raw.get("grip") is True,
-                           "source": "HARİCİ KAMERA"}
+                           "source": "HARİCİ KAMERA",
+                           "hand": raw.get("hand") if raw.get("hand") in ("Left", "Right") else None}
             last_update = time.monotonic()
         except (ValueError, UnicodeDecodeError, TypeError, KeyError):
             pass

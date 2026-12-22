@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from gestures import detect_grip
 from control_link import ControlLink
+from tracking import choose_hand
 
 
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
@@ -67,6 +68,7 @@ def main():
 
     last_timestamp = -1
     grip_states = {}
+    active_hand = None
     link = ControlLink()
 
     try:
@@ -101,7 +103,7 @@ def main():
                 # Algılanan elleri çiz
                 
                 active_states = {}
-                control_candidate = None
+                candidates = {}
 
                 for index, hand in enumerate(result.hand_landmarks):
                     points = draw_hand(frame, hand)
@@ -120,8 +122,7 @@ def main():
                         continue
                     
                     active_states[label] = is_closed
-                    if control_candidate is None or label == "Right":
-                        control_candidate = (points, is_closed)
+                    candidates[label] = (points, is_closed, label)
 
                     if is_closed:
                         command = "KAVRA"
@@ -142,8 +143,12 @@ def main():
                     )
 
                 grip_states = active_states
+                control_candidate = choose_hand(candidates, active_hand)
                 if control_candidate is not None:
-                    control_points, control_grip = control_candidate
+                    control_points, control_grip, label = control_candidate
+                    if label != active_hand:
+                        link.reset_depth()
+                    active_hand = label
 
                     height, width = frame.shape[:2]
 
@@ -151,7 +156,8 @@ def main():
                         control_points,
                         control_grip,
                         width,
-                        height
+                        height,
+                        hand=label
                     )
                 else:
                     link.publish(None)

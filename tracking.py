@@ -5,6 +5,11 @@ from pathlib import Path
 from control_link import ControlLink
 from gestures import detect_grip
 
+def choose_hand(candidates, previous):
+    """Keep the active hand as long as it is visible; otherwise prefer right."""
+    return candidates.get(previous) or candidates.get("Right") or candidates.get("Left") or next(iter(candidates.values()), None)
+
+
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "hand_landmarker.task"
 
 class CameraController:
@@ -84,6 +89,7 @@ class CameraController:
             last_jpeg = 0
             fps = 0
             grip_states = {}
+            active_hand = None
             with mp.tasks.vision.HandLandmarker.create_from_options(options) as detector:
                 with self.lock:
                     if not self.stop_event.is_set():
@@ -98,26 +104,29 @@ class CameraController:
                     timestamp = max(time.monotonic_ns() // 1000000, last_timestamp + 1)
                     last_timestamp = timestamp
                     result = detector.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), timestamp)
-                    candidate = None
+                    candidates = {}
                     next_states = {}
                     for index, hand in enumerate(result.hand_landmarks):
                         points = draw_hand(frame, hand)
                         label = result.handedness[index][0].category_name
-                        # Same mirror correction and right-hand priority as the tested version.
+                        # Preserve the tested mirror correction.
                         label = {"Left": "Right", "Right": "Left"}.get(label, label)
                         closed, ratio = detect_grip(points, grip_states.get(label, False))
                         if ratio is None:
                             continue
                         next_states[label] = closed
-                        if candidate is None or label == "Right":
-                            candidate = (points, closed, label, ratio)
+                        candidates[label] = (points, closed, label, ratio)
                         color = (40, 220, 100) if closed else (240, 180, 30)
                         cv2.line(frame, points[4], points[8], color, 3)
                         # The browser telemetry already shows hand, grip and ratio.
                         # Keep the live preview clean: draw landmarks and pinch line only.
                     grip_states = next_states
+                    candidate = choose_hand(candidates, active_hand)
                     if candidate:
                         points, closed, label, ratio = candidate
+                        if label != active_hand:
+                            link.reset_depth()
+                        active_hand = label
                         if self.calibrate_event.is_set():
                             link.reset_depth()
                             self.calibrate_event.clear()

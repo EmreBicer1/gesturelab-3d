@@ -2,6 +2,7 @@
 import unittest
 from control_link import ControlLink
 from gestures import detect_grip
+from tracking import choose_hand
 
 def points():
     p = [(100, 100)] * 21
@@ -19,6 +20,18 @@ class GestureTests(unittest.TestCase):
         self.assertTrue(detect_grip(p, True)[0])
         p[8] = (100, 50)
         self.assertFalse(detect_grip(p, True)[0])
+
+    def test_active_hand_continuity(self):
+        hands = {"Left": (1,), "Right": (2,)}
+        self.assertEqual(choose_hand(hands, None), (2,))
+        self.assertEqual(choose_hand(hands, "Left"), (1,))
+        self.assertEqual(choose_hand({"Right": (2,)}, "Left"), (2,))
+        self.assertIsNone(choose_hand({}, "Left"))
+
+    def test_handedness_payload(self):
+        c = ControlLink(udp=False)
+        self.assertEqual(c.publish(points(), False, 200, 300, "Left")["hand"], "Left")
+        self.assertIsNone(c.publish(None)["hand"])
 
     def test_normalization_and_calibration(self):
         p = points()

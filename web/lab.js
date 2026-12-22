@@ -317,5 +317,5 @@ export function createLab(renderer) {
         else if(preset==="side") camera.position.set(5.8,3.2,3.6);
         controls.target.set(0,1.25,.7); controls.update();
     }
-    return {scene,camera,update,view,reset:task.reset,setTask(n){task.reset(n);},dispose(){controls.dispose();task.dispose();}};
+    return {scene,camera,update,view,unlock:task.unlock,configure:task.configure,reset:task.reset,setTask(n){task.reset(n);},dispose(){controls.dispose();task.dispose();}};
 }

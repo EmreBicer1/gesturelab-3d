@@ -223,3 +223,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 models/*.task
+
+# Local update archives
+GestureLab_3D_Guncelleme_*.zip

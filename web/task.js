@@ -1,7 +1,10 @@
 import * as THREE from "three";
+import { saveRecord } from "./records.js";
+import { createGameAudio } from "./sound.js";
 
 // Optional three-object task; original single-cube workspace remains unchanged.
 export function createPickPlaceTask(scene, wrist) {
+    const audio=createGameAudio();
     const TABLE_TOP=.55, CUBE_SIZE=.20, REST_Y=TABLE_TOP+CUBE_SIZE/2+.015;
     const graspPoint=new THREE.Vector3();
     let objects=[], count=1, held=null, previousClosed=true, near=false, started=0, elapsed=0, completed=false, done=0;
@@ -52,7 +55,7 @@ export function createPickPlaceTask(scene, wrist) {
         count=Number(nextCount)===3?3:1;held=null;previousClosed=true;near=false;started=0;elapsed=0;completed=false;done=0;
         initObjects();score.textContent="0 / "+count;message.textContent="Nesneye yaklaş";message.style.color="";
         $("task-time").textContent="00:00";$("task-points").textContent="0";
-        $("lab-result").hidden=true;
+        $("lab-result").hidden=true;$("mission-effect").dataset.state="";
     }
     reset();
     function update(active,closed,dt){
@@ -65,11 +68,11 @@ export function createPickPlaceTask(scene, wrist) {
         }
         near=Boolean(!held&&!completed&&nearest&&distance<.26);
         if(active&&closed&&!previousClosed&&near){
-            held=nearest;
+            held=nearest;audio.cue("grab");
             if(!started)started=performance.now();
         }
         if(held){
-            if(active&&!closed){held.falling=true;held.speed=0;held=null;}
+            if(active&&!closed){held.falling=true;held.speed=0;held=null;audio.cue("drop");}
             else {held.cube.position.copy(graspPoint);held.cube.rotation.y=Math.atan2(graspPoint.x,graspPoint.z);}
         }
         for(const o of objects){
@@ -79,7 +82,7 @@ export function createPickPlaceTask(scene, wrist) {
                     o.cube.position.y=REST_Y;o.falling=false;o.speed=0;
                     const dx=Math.abs(o.cube.position.x-o.goal.x),dz=Math.abs(o.cube.position.z-o.goal.z);
                     if(dx<.21&&dz<(count===1?.21:.15)){
-                        o.complete=true;o.material.color.setHex(count===1?0x22c55e:o.color);done++;
+                        o.complete=true;o.material.color.setHex(count===1?0x22c55e:o.color);done++;audio.cue("place");
                         score.textContent=done+" / "+count;$("task-points").textContent=String(done*100);
                     }
                 }
@@ -90,8 +93,9 @@ export function createPickPlaceTask(scene, wrist) {
         const time=String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0");
         $("task-time").textContent=time;
         if(done===count&&!completed){
-            completed=true;
+            completed=true;$("mission-effect").dataset.state="success";
             const points=count*100+Math.max(0,90-elapsed);
+            saveRecord("lab-"+count,points,elapsed);audio.cue("complete");
             $("task-points").textContent=String(points);
             $("lab-result-description").textContent=count+" nesne başarıyla hedefe taşındı · "+time;
             $("lab-result-points").textContent=points+" puan";$("lab-result").hidden=false;
@@ -105,6 +109,6 @@ export function createPickPlaceTask(scene, wrist) {
         else{message.textContent="Nesneye yaklaş";message.style.color="#e2e8f0";}
         previousClosed=active?closed:true;
     }
-    return {update,reset,dispose(){cleanup();scene.remove(group);},graspPoint,
+    return {update,reset,unlock:audio.unlock,configure(next){audio.configure(next.sound,next.volume);},dispose(){audio.dispose();cleanup();scene.remove(group);},graspPoint,
         get holding(){return Boolean(held);},get near(){return near;}};
 }

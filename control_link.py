@@ -31,10 +31,11 @@ class ControlLink:
     def reset_depth(self):
         self.reference_size = None
 
-    def publish(self, points, closed=False, width=1, height=1):
+    def publish(self, points, closed=False, width=1, height=1, hand=None):
 
         if points is None:
             self.last_data["active"] = False
+            self.last_data["hand"] = None
             self.last_data["source"] = "EL BEKLENIYOR"
         else:
 
@@ -72,7 +73,8 @@ class ControlLink:
                 "z": round(z, 3),
                 "grip": bool(closed),
                 "active": True,
-                "source": "KAMERA"
+                "source": "KAMERA",
+                "hand": hand if hand in ("Left", "Right") else None
             }
 
         message = json.dumps(self.last_data).encode("utf-8")

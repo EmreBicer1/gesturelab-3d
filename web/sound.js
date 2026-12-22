@@ -46,6 +46,7 @@ export function createGameAudio() {
         lfo.frequency.value=.38;lfoGain.gain.value=.017;lfo.connect(lfoGain);lfoGain.connect(bed.gain);lfo.start();voices.push(lfo);
     }
     return {
+        unlock(){ensure();},
         start(){playing=true;nextBeep=0;nextMusic=0;musicStep=0;beginBed();},
         update(remaining,now){
             if(!playing||!enabled||!ctx||ctx.state!=="running")return;
@@ -66,6 +67,10 @@ export function createGameAudio() {
             if(type==="light")tone(520,.08,.08,"sine");
             if(type==="inspect")tone(410,.12,.09,"triangle");
             if(type==="cut")tone(180,.09,.10,"triangle");
+            if(type==="grab"){tone(290,.10,.09,"triangle");tone(440,.09,.07,"sine",.06);}
+            if(type==="drop")tone(200,.11,.08,"triangle");
+            if(type==="place"){tone(523,.12,.08,"sine");tone(659,.15,.08,"sine",.10);}
+            if(type==="complete"){[392,494,587,784].forEach((f,i)=>tone(f,.25,.09,"triangle",i*.12));}
         },
         finish(success){
             playing=false;stopBed();
