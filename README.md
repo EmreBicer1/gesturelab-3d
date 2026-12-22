@@ -195,15 +195,11 @@ Her araç için ayrı, kıvrımlı parmak yüzeyleri ve eldivenli kavrama pozu. 
 
 | Tarih | Commit | Geliştirme |
 |---|---|---|
-| 19 Aralık 2026 | `8118b49` — Initial commit | GitHub repo, README, Python .gitignore altyapısı. |
-| 19 Aralık 2026 | `5e4425e` — Implement real-time hand tracking and gesture recognition | Kamera, 21 el noktası, kavrama ve bırakma, normalizasyon ve histerezis. |
-| 20 Aralık 2026 | `eaaacb1` — Implement gesture-controlled 3D robotic arm and live data link | UDP, FastAPI, WebSocket, 3B robot kolu, ters kinematik, kalibrasyon, el önceliği. |
-| 21 Aralık 2026 | v0.3 geliştirmesi — commit oluşturulduğunda GitHub geçmişinde görülebilir | Nesne taşıma görevi ve başlatma kısayolları, entegre canlı kamera, yeni arayüz, geliştirilmiş 3B laboratuvar, ikinci kurgusal görev, yerel 3B bağımlılıkları, testler. |
-| 21 Aralık 2026 | v0.4 geliştirmesi — commit oluşturulduğunda GitHub geçmişinde görülebilir | Simülasyon menüsü, üç nesneli laboratuvar, puan/süre, araçlar ve büyüteç, işaretleme, sesler, hareket ayarları, kamera seçimi, genişletilmiş testler. |
-| 21 Aralık 2026 | v0.4.1 — arayüz ve sahne iyileştirmesi | Kamera görüntüsünün temizlenmesi, İmha görevi adlandırması, etiketsiz renk bağlantıları, fener, görüş sıfırlama ve zaman çubuğu. |
-| 22 Aralık 2026 | v1.0 — Final sürüm (commit bekliyor) | Üç seviye, sanal sağ/sol el ve kol, keski ve fener animasyonları, boş el ile sembol seçimi, robotik sesler, yerel rekorlar, 12 bölümlük ders sunumu, ekran görüntüleri, güncel README ve genişletilmiş testler. |
-
-Önerilen final commit mesajı: `Finalize GestureLab 3D interface, controls and technical presentation`. GitHub geçmişi, commit kimliklerinin yetkili kaynağıdır.
+| 19 Aralık 2026 | `8118b49` – Initial commit | GitHub repo, README ve Python .gitignore altyapısı. |
+| 19 Aralık 2026 | `5e4425e` – Implement real-time hand tracking and gesture recognition | Kamera, 21 el noktası, kavrama ve bırakma, normalizasyon ve histerezis. |
+| 20 Aralık 2026 | `eaaacb1` – Implement gesture-controlled 3D robotic arm and live data link | UDP, FastAPI, WebSocket, 3B robot kolu, ters kinematik, kalibrasyon ve el önceliği. |
+| 21 Aralık 2026 | `258ceee` – Add interactive simulation hub, integrated camera and immersive game tools | v0.3–v0.4.1: Simülasyon merkezi, nesne taşıma görevleri, entegre canlı kamera, kurgusal imha görevi, sanal araçlar, ses efektleri ve arayüz iyileştirmeleri. |
+| 22 Aralık 2026 | `af8322f` – Release GestureLab 3D v1.0 - Final project | Üç zorluk seviyesi, sanal sağ ve sol el, araç animasyonları, robotik sesler, yerel rekorlar, 12 bölümlük dijital görüntü çözümleme sunumu, ekran görüntüleri, güncel README ve genişletilmiş testler. |
 
 ## Testler ve sınırlamalar
 
