@@ -232,4 +232,3 @@ Projenin çıkışındaki profesyonel saha fikri, ayrı bir mühendislik ve uzma
 - Dijital Görüntü Çözümleme sekmesinde 12 bölümlük, tam ekran ve klavye destekli sunum.
 - Hafta 2–3 notebook kodları ile gerçek OpenCV proje kodlarının karşılaştırılması; 21 el noktası, pinch, normalizasyon ve kalibrasyon.
 - Sunum içinden mevcut kameranın canlı görüntüsü, FPS, X/Y/Z ve pinch değerleri. Morfoloji ve piksel eşikleme gibi kullanılmayan yöntemler açıkça ayrılmıştır.
-- Sunum notları: [docs/SUNUM.md](docs/SUNUM.md). Ders notebook’larının tamamı depoya eklenmemiştir.

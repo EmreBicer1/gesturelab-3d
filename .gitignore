@@ -226,3 +226,7 @@ models/*.task
 
 # Local update archives
 GestureLab_3D_Guncelleme_*.zip
+
+# Local preparation notes
+docs/SUNUM.md
+docs/GITHUB.md
